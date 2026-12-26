@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { loadEnvFile, parseEnvContent } from '../src/env.js';
 import { parseWeights, loadConfig, DEFAULT_PROVIDER_WEIGHTS, KNOWN_PROVIDERS } from '../src/config.js';
 import { SmoothWeightedPicker, pickWeightedRandom } from '../src/weighted.js';
 import { assertSafeHttpUrl, htmlToMarkdown } from '../src/htmlToMarkdown.js';
@@ -161,4 +165,45 @@ test('Router MCP smooth WRR vs CLI weighted random', () => {
   for (let i = 0; i < 3000; i++) { const n = cli.selectProvider('search').name; counts[n] = (counts[n] ?? 0) + 1; }
   assert.ok(counts.brave > 1700 && counts.brave < 2300, JSON.stringify(counts));
   assert.ok(counts.google > 700 && counts.google < 1300, JSON.stringify(counts));
+});
+
+test('parseEnvContent handles comments, export prefix, and quotes', () => {
+  const parsed = parseEnvContent([
+    '# comment',
+    '',
+    'TAVILY_API_KEY=tvly-123',
+    'export BRAVE_API_KEY="brave-456"',
+    "PROVIDER_WEIGHTS='firecrawl:500,tavily:0'",
+    'INVALID LINE',
+  ].join('\n'));
+  assert.deepEqual(parsed, {
+    TAVILY_API_KEY: 'tvly-123',
+    BRAVE_API_KEY: 'brave-456',
+    PROVIDER_WEIGHTS: 'firecrawl:500,tavily:0',
+  });
+});
+
+test('loadEnvFile fills missing vars and preserves existing env overrides', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-env-test-'));
+  const envFile = path.join(tmpDir, '.env');
+  try {
+    fs.writeFileSync(envFile, 'TAVILY_API_KEY=from-file\nBRAVE_API_KEY=from-file\nCRAWLING_ENABLED=true\n');
+    const target: NodeJS.ProcessEnv = {
+      MCP_SEARCH_ENV_FILE: envFile,
+      TAVILY_API_KEY: 'from-process',
+      BRAVE_API_KEY: '',
+    };
+    const loaded = loadEnvFile(target);
+    assert.equal(loaded, envFile);
+    assert.equal(target.TAVILY_API_KEY, 'from-process');
+    assert.equal(target.BRAVE_API_KEY, 'from-file');
+    assert.equal(target.CRAWLING_ENABLED, 'true');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('loadEnvFile returns null cleanly when file is missing', () => {
+  const target: NodeJS.ProcessEnv = { MCP_SEARCH_ENV_FILE: '/tmp/does-not-exist-mcp-search-env' };
+  assert.equal(loadEnvFile(target), null);
 });

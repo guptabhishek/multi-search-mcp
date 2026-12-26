@@ -164,3 +164,17 @@ General configuration:
 npm run build   # tsc → build/ (build/index.js is executable, shebang included)
 npm test        # builds tests and runs node:test suites in tests/
 ```
+
+## Common env file (optional)
+
+Instead of duplicating API keys across every MCP client config, put them once in `~/.config/multi-search-mcp/.env` (or point `MCP_SEARCH_ENV_FILE` to any `.env` file):
+
+```env
+TAVILY_API_KEY=...
+BRAVE_API_KEY=...
+FIRECRAWL_API_KEY=...
+CRAWLING_ENABLED=true
+PROVIDER_WEIGHTS=firecrawl:1000,tavily:1000,jina:1000
+```
+
+Process / MCP `env` variables always take precedence over values in the file.
