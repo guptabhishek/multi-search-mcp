@@ -26,7 +26,10 @@ export const localHttpProvider: Provider = {
         maxBodyLength: 5 * 1024 * 1024,
         responseType: 'text',
         validateStatus: () => true,
-        headers: { Accept: 'text/html, text/plain, application/json' },
+        headers: {
+          Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8',
+          'User-Agent': 'mcp-search-server/3.0 (+https://github.com/guptabhishek/multi-search-mcp)',
+        },
       });
       const status = res?.status ?? 0;
       if (status >= 300 && status < 400) {
