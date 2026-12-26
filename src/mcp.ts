@@ -18,7 +18,7 @@ function buildTools(router: Router) {
   return [
     {
       name: 'search',
-      description: 'Search the web using a configured provider. If provider is omitted, one eligible provider is selected (no fallback chain).',
+      description: 'Search the web via one eligible provider (no fallback).',
       inputSchema: {
         type: 'object',
         properties: {
@@ -32,7 +32,7 @@ function buildTools(router: Router) {
     },
     {
       name: 'scrape',
-      description: 'Scrape a URL and return markdown. If provider is omitted, one eligible provider is selected for the requested mode.',
+      description: 'Scrape a public http(s) URL to Markdown via one eligible provider (no fallback).',
       inputSchema: {
         type: 'object',
         properties: {
@@ -46,7 +46,7 @@ function buildTools(router: Router) {
     },
     {
       name: 'providers',
-      description: 'List search and crawler provider pools, configuration, weights, and eligibility.',
+      description: 'List search and crawler pools, weights, and eligibility.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     },
   ];
