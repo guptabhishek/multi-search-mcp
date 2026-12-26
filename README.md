@@ -1,148 +1,166 @@
-# MCP Search Server
+# MCP Search Server (v3)
 
-[![smithery badge](https://smithery.ai/badge/@guptabhishek/multi-search-mcp)](https://smithery.ai/server/@guptabhishek/multi-search-mcp)
-
-This package exists to provide a unified MCP (Model Context Protocol) interface for multi-provider web search. It allows you to leverage the free monthly quota given by multiple search services (such as Google and Tavily) by automatically falling back between them, maximizing your available search capacity for automation and AI workflows.
+A unified, stateless MCP server **and** CLI for web search and scraping across
+free-quota providers. One eligible provider is selected per request by strategy
+and weight — there is no fallback chain and no provider is retried behind the
+scenes. If the selected provider fails, the error is returned to the caller.
 
 ## Features
 
-*   Supports Google Custom Search, Tavily Search, DuckDuckGo Search, and Brave Search.
-*   Exposes a single MCP tool: `search`.
-*   Allows specifying a provider directly or uses a priority-based fallback (default: Tavily, Google, DuckDuckGo, Brave).
-*   Standardizes search results into a common format.
-*   Configurable via environment variables.
-*   Brave Search support (requires API key passed via MCP env, not .env).
+- 3 MCP tools: `search`, `scrape`, `providers` (stdio transport)
+- Thin CLI with `search`, `scrape`, and `providers` subcommands
+- 10 providers: search (`tavily`, `exa`, `linkup`, `brave`, `duckduckgo`, `google`)
+  and crawlers (`local_http`, `jina`, `cloudflare`, `firecrawl`), with `tavily`/`exa`
+  capable of both
+- Weighted/random/priority provider selection, overridable per provider
+- Optional pool split so crawler-capable providers are kept out of search
 
-## Getting Free API Credentials
-
-### Tavily
-
-1. Go to [Tavily](https://www.tavily.com/) and sign up for a free account.
-2. After verifying your email, log in to your Tavily dashboard.
-3. Navigate to the API section and generate a free API key.
-4. Copy the API key and use it as `TAVILY_API_KEY` in your configuration.
-
-### Brave Search
-
-1. Go to [Brave Search API](https://brave.com/search/api/) and click "Get started".
-2. Sign in or create a Brave account.
-3. Follow the instructions to subscribe to the Brave Search API (free tier available).
-4. Once subscribed, go to your Brave dashboard and generate an API key.
-5. Copy the API key and use it as `BRAVE_API_KEY` in your MCP client configuration (must be passed via MCP env, not .env).
-
-### Google Custom Search
-
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and create a new project (or select an existing one).
-2. Enable the **Custom Search API** for your project.
-3. Go to the [Custom Search Engine](https://cse.google.com/cse/all) and create a new search engine.
-   - For "Sites to search", you can enter `www.example.com` (you can edit this later to search the entire web).
-   - After creation, go to the control panel of your search engine and enable "Search the entire web" in the "Sites to search" section.
-4. Copy the **Search Engine ID** (CX) and use it as `GOOGLE_CX`.
-5. In the Cloud Console, go to **APIs & Services > Credentials** and create an API key.
-6. Use this API key as `GOOGLE_API_KEY` in your configuration.
-
-## Setup
-
-### Installing via Smithery
-
-To install multi-search-mcp for Claude Desktop automatically via [Smithery](https://smithery.ai/server/@guptabhishek/multi-search-mcp):
+## Install & run
 
 ```bash
-npx -y @smithery/cli install @guptabhishek/multi-search-mcp --client claude
-```
-
-### Installing Manually
-After updating your configuration or credentials, run:
-
-```bash
+npm install
 npm run build
-npm start
 ```
 
-1.  **Clone/Download:** Get the server code.
-2.  **Install Dependencies:**
-    ```bash
-    npm install
-    ```
-3.  **Configure API Keys (via MCP Client Settings):**
-    *   Instead of using a `.env` file, you can configure the API keys and optional port directly within your MCP client's JSON settings (e.g., Cline's `cline_mcp_settings.json`).
-    *   Add or modify the server entry for `mcp-search-server` and provide the necessary keys in the `env` object:
+### MCP server (default)
 
-    ```json
-    {
-      "servers": {
-        // ... other servers ...
+With no subcommand (or an explicit `mcp` subcommand), the binary starts the MCP
+server on stdio. Configure it in your MCP client, e.g. Claude Desktop / Cline:
 
-        "search": { // Or your chosen name for this server
-          "autoApprove": [],
-          "disabled": false, // Set to false to enable
-          "timeout": 120,
-          "command": "npx", // Or the command to run the server
-          "args": [
-              "-y",
-              "mcp-search-server"
-          ],
-          "env": {
-            // Required API Keys
-            "TAVILY_API_KEY": "YOUR_TAVILY_API_KEY",
-            "GOOGLE_API_KEY": "YOUR_GOOGLE_API_KEY",
-            "GOOGLE_CX": "YOUR_GOOGLE_CUSTOM_SEARCH_ENGINE_ID",
-            "BRAVE_API_KEY": "YOUR_BRAVE_SEARCH_API_KEY", // Brave Search API Key (must be passed via MCP env, not .env)
-
-            // DuckDuckGo does not require an API key.
-
-            // Optional: Configure providers and strategy
-            "SEARCH_PROVIDERS": "tavily,google,duckduckgo,brave", // Comma-separated list of providers in desired priority
-            "SEARCH_STRATEGY": "random", // Or "priority"
-
-            // Optional Port Override
-            "PORT": "3002" // Example: run on port 3002 instead of default
-          },
-          "transportType": "stdio" // Assuming stdio transport
-        }
-
-        // ... other servers ...
+```json
+{
+  "mcpServers": {
+    "search": {
+      "command": "npx",
+      "args": ["-y", "mcp-search-server"],
+      "env": {
+        "TAVILY_API_KEY": "...",
+        "BRAVE_API_KEY": "..."
       }
     }
-    ```
-    *   Replace the placeholder values (`YOUR_..._KEY`, `/path/to/your/MCP/...`) with your actual keys and the correct path to the built `index.js` file.
-    *   Ensure you provide keys for the providers you intend to use.
-
-## Running the Server
-
-```bash
-npm start
+  }
+}
 ```
 
-The server will start, typically on port 3001 (or the port specified in `.env`). It will print the available tool name and the status of loaded API keys.
+### CLI
 
-## MCP Tool: `search`
+```bash
+node build/index.js search "typescript release notes" --limit 5
+node build/index.js search "typescript release notes" --provider tavily --json
+node build/index.js scrape https://example.com --mode js
+node build/index.js scrape https://example.com --provider firecrawl --json
+node build/index.js providers
+node build/index.js providers --json
+node build/index.js --help
+```
 
-*   **Description:** Performs a web search using multiple providers (Tavily, Google, DuckDuckGo, Brave) with priority fallback.
-*   **Input Schema:**
-    *   `query` (string, required): The search term.
-    *   `provider` (string, optional, enum: \["google", "tavily", "duckduckgo", "brave"]): Specify a provider directly. If omitted, uses priority fallback.
-    *   `num_results` (integer, optional, default: 10): Number of results desired (min: 1, max: 20).
-*   **Output:** A JSON object containing an array of content objects, where each object represents a structured search result:
-    ```json
-    {
-      "content": [
-        {
-          "type": "search_result", // Or another appropriate type
-          "title": "Result Title",
-          "link": "https://example.com/result",
-          "snippet": "Description or snippet of the result.",
-          "provider": "tavily" // Indicates which provider returned this result
-        },
-        // ... more results
-      ]
-    }
-    ```
+Default CLI output is human-readable (`scrape` prints raw markdown); `--json`
+prints formatted JSON. Exit code is `0` on success and `1` on any error
+(missing/invalid arguments, unknown provider, provider failure, …).
 
-## Connecting to Cline (or other MCP clients)
+## MCP tools
 
-Add the server command (e.g., `node build/index.js`) or connection details to your MCP client's configuration. Cline should then detect the `search` tool.
+### `search`
 
-## Modifying Provider Priority
+Backwards-compatible with v2.0.4.
 
-Edit the `PROVIDER_LIST` array in `src/config.ts` (and rebuild) to change the fallback order. The default is `['tavily', 'google', 'duckduckgo', 'brave']`.
+- `query` (string, required, non-empty)
+- `provider` (optional enum: `google`, `tavily`, `duckduckgo`, `brave`, `linkup`, `exa`)
+- `num_results` (integer, optional, default `10`, min `1`, max `20`)
+
+Returns one text content block per result in the v2.0.4 format:
+
+```text
+Title: <title>
+Link: <link>
+Snippet: <snippet>
+Source: <provider>
+```
+
+…plus a `data` field: `{ fallbackTriggered, providersAttemptedOrder, successfulProvider }`.
+`fallbackTriggered` is `true` when no provider was specified (the router picked one).
+An empty result set is an `InternalError`; invalid arguments and router validation
+errors (unknown/disabled/unconfigured provider, pool split, …) are `InvalidParams`.
+
+### `scrape`
+
+- `url` (string, required, non-empty; must be a safe public http/https URL)
+- `mode` (optional enum: `auto`, `static`, `js`; default `auto`)
+  - `js` requires a JS-capable provider; `static` requires a non-JS provider; `auto` allows either.
+- `provider` (optional enum: `local_http`, `jina`, `cloudflare`, `firecrawl`, `tavily`, `exa`)
+
+Returns the page markdown as text content, plus `data: { provider, url, title }`.
+
+### `providers`
+
+No arguments. Returns the search and crawler pools as formatted JSON text (and in
+`data`): per provider `configured`, `weight`, `eligible`, `supportsJs`, plus
+`crawlingEnabled`, `searchStrategy`, `scrapeStrategy`, and `runtimeMode`.
+
+## Provider selection
+
+Selection is stateless per request: exactly one eligible provider handles each
+call. A provider is eligible when it supports the operation, is configured,
+has weight > 0, is in the active pool (see below), and matches the scrape mode.
+
+Strategies (`SEARCH_STRATEGY` / `SCRAPE_STRATEGY`):
+
+| Strategy | Meaning |
+|---|---|
+| `random` (default for search) | Uniform random pick among eligible providers |
+| `weighted` (default for scrape) | Pick proportionally to weight (smooth weighted round-robin in MCP mode) |
+| `priority` | First eligible provider in the configured provider order |
+
+### `CRAWLING_ENABLED` pool split
+
+By default (`CRAWLING_ENABLED` unset/false), search uses
+`tavily, google, duckduckgo, brave` (or your `SEARCH_PROVIDERS` list), and
+crawler-capable providers such as `tavily`/`exa` may also serve search.
+
+With `CRAWLING_ENABLED=true`, the pools split: search uses only search-only
+providers (`linkup, brave, duckduckgo, google` by default), and providers with a
+`scrape` capability (`tavily`, `exa`) are excluded from search — requesting one
+explicitly for search is an error. Use this when you want to reserve dual-capability
+providers for scraping. `SEARCH_PROVIDERS`, when set, overrides the search pool
+in both modes.
+
+### `PROVIDER_WEIGHTS`
+
+Comma-separated `name:weight` overrides, e.g. `PROVIDER_WEIGHTS=firecrawl:500,tavily:0`.
+Weight `0` disables a provider. Unknown names, negative, or non-integer weights
+are configuration errors.
+
+## Environment variables
+
+Pass these via your MCP client's `env` block or your shell — not a `.env` file
+the server does not load.
+
+| Provider | Capability | Env vars | Notes |
+|---|---|---|---|
+| `local_http` | scrape | — | Always configured; static HTTP fetch + readability |
+| `jina` | scrape (JS) | `JINA_API_KEY` (optional) | Keyless works; key raises rate limits |
+| `cloudflare` | scrape (JS) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Browser Rendering API |
+| `firecrawl` | scrape (JS) | `FIRECRAWL_API_KEY` | |
+| `tavily` | search + scrape (JS) | `TAVILY_API_KEY` | |
+| `exa` | search + scrape (JS) | `EXA_API_KEY` | |
+| `linkup` | search | `LINKUP_API_KEY` | Highest default search weight |
+| `brave` | search | `BRAVE_API_KEY` | |
+| `duckduckgo` | search | — | Always configured; no key |
+| `google` | search | `GOOGLE_API_KEY`, `GOOGLE_CX` | Custom Search API + engine ID |
+
+General configuration:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CRAWLING_ENABLED` | unset (off) | `true`/`1` splits search/crawler pools (see above) |
+| `SEARCH_PROVIDERS` | per pool, see above | Comma-separated search provider order/pool |
+| `SEARCH_STRATEGY` | `random` | `random` \| `weighted` \| `priority` |
+| `SCRAPE_STRATEGY` | `weighted` | `random` \| `weighted` \| `priority` |
+| `PROVIDER_WEIGHTS` | built-in defaults | `name:weight` overrides; `0` disables |
+
+## Development
+
+```bash
+npm run build   # tsc → build/ (build/index.js is executable, shebang included)
+npm test        # builds tests and runs node:test suites in tests/
+```
