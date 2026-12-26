@@ -36,3 +36,18 @@ export async function searchBrave(query: string, apiKey: string, numResults: num
     throw new Error(`Brave Search API Error: ${error.message}`);
   }
 }
+import type { Provider } from '../types.js';
+
+export const braveProvider: Provider = {
+  name: 'brave',
+  capabilities: ['search'],
+  defaultWeight: 1000,
+  isConfigured: (env = process.env) => Boolean(env.BRAVE_API_KEY),
+  async search(input, env = process.env) {
+    const key = env.BRAVE_API_KEY;
+    if (!key) throw new Error('brave: BRAVE_API_KEY is missing');
+    const raw = await searchBrave(input.query, key, input.numResults);
+    return raw.map((r: any) => ({ title: r.title || '', link: r.url || r.link || '', snippet: r.description || r.snippet || '', provider: 'brave' }))
+      .filter((i) => i.title && i.link);
+  },
+};

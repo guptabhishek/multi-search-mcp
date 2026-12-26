@@ -52,3 +52,34 @@ export async function searchTavily(query: string, apiKey: string, numResults: nu
     throw error;
   }
 }
+import type { Provider } from '../types.js';
+
+export const tavilyProvider: Provider = {
+  name: 'tavily',
+  capabilities: ['search', 'scrape'],
+  supportsJs: true,
+  defaultWeight: 1000,
+  isConfigured: (env = process.env) => Boolean(env.TAVILY_API_KEY),
+  async search(input, env = process.env) {
+    const key = env.TAVILY_API_KEY;
+    if (!key) throw new Error('tavily: TAVILY_API_KEY is missing');
+    const raw = await searchTavily(input.query, key, input.numResults);
+    return raw.map((r) => ({ title: r.title, link: r.link, snippet: r.content, provider: 'tavily' }));
+  },
+  async scrape(input, env = process.env) {
+    const key = env.TAVILY_API_KEY;
+    if (!key) throw new Error('tavily: TAVILY_API_KEY is missing');
+    let res: any;
+    try {
+      res = await axios.post('https://api.tavily.com/extract', { urls: [input.url], format: 'markdown' },
+        { headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, timeout: 30000 });
+    } catch (e: any) { throw new Error(`tavily: ${e?.response?.data?.message || e?.message || e}`); }
+    const failed = res.data?.failed_results;
+    const markdown: string | undefined = res.data?.results?.[0]?.raw_content;
+    if (!markdown?.trim()) {
+      const detail = Array.isArray(failed) && failed.length ? JSON.stringify(failed[0]) : 'no raw_content';
+      throw new Error(`tavily: Extract failed/empty for ${input.url}: ${detail}`);
+    }
+    return { provider: 'tavily', url: input.url, title: res.data?.results?.[0]?.title || undefined, markdown };
+  },
+};

@@ -46,3 +46,16 @@ export async function searchDuckDuckGo(query: string, numResults: number): Promi
     throw new Error(`DuckDuckGo Search API Error: ${error.message}`);
   }
 }
+import type { Provider } from '../types.js';
+
+export const duckduckgoProvider: Provider = {
+  name: 'duckduckgo',
+  capabilities: ['search'],
+  defaultWeight: 1000,
+  isConfigured: () => true,
+  async search(input) {
+    const raw = await searchDuckDuckGo(input.query, input.numResults);
+    return raw.map((r: any) => ({ title: r.title || '', link: r.link || r.url || '', snippet: r.snippet || '', provider: 'duckduckgo' }))
+      .filter((i) => i.title && i.link);
+  },
+};

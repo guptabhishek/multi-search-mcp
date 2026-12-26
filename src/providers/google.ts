@@ -29,3 +29,20 @@ num: numResults.toString(),
     throw new Error(`Google Search API Error: ${errorMessage}`);
   }
 }
+
+import type { Provider } from '../types.js';
+
+export const googleProvider: Provider = {
+  name: 'google',
+  capabilities: ['search'],
+  defaultWeight: 1000,
+  isConfigured: (env = process.env) => Boolean(env.GOOGLE_API_KEY && env.GOOGLE_CX),
+  async search(input, env = process.env) {
+    const key = env.GOOGLE_API_KEY;
+    const cx = env.GOOGLE_CX;
+    if (!key || !cx) throw new Error('google: GOOGLE_API_KEY and GOOGLE_CX are required');
+    const raw = await searchGoogle(input.query, key, cx, input.numResults);
+    return raw.map((r: any) => ({ title: r.title || '', link: r.link || '', snippet: r.snippet || '', provider: 'google' }))
+      .filter((i) => i.title && i.link);
+  },
+};
