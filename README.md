@@ -1,159 +1,149 @@
 # MCP Search Server (v3)
 
-A unified, stateless MCP server **and** CLI for web search and scraping across
-free-quota providers. One eligible provider is selected per request by strategy
-and weight — there is no fallback chain and no provider is retried behind the
-scenes. If the selected provider fails, the error is returned to the caller.
+A unified, lightweight MCP server **and** CLI for web search and URL-to-Markdown scraping across free-quota providers. One eligible provider is selected per request by strategy and weight — there is no hidden fallback chain, no local quota ledger, and no cache. If the selected provider fails, the error is returned directly.
 
 ## Features
 
-- 3 MCP tools: `search`, `scrape`, `providers` (stdio transport)
-- Thin CLI with `search`, `scrape`, and `providers` subcommands
-- 10 providers: search (`tavily`, `exa`, `linkup`, `brave`, `duckduckgo`, `gemini`)
-  and crawlers (`local_http`, `jina`, `cloudflare`, `firecrawl`), with `tavily`/`exa`
-  capable of both
-- Weighted/random/priority provider selection, overridable per provider
-- Optional pool split so crawler-capable providers are kept out of search
+- **3 MCP tools** (stdio transport): `search`, `scrape`, `providers`
+- **Thin CLI** with `search`, `scrape`, and `providers` subcommands
+- **10 providers:**
+  - Search-only: `linkup`, `brave`, `gemini` (Google Search Grounding), `duckduckgo`
+  - Crawler-only: `local_http`, `jina`, `cloudflare`, `firecrawl`
+  - Dual (search + scrape): `tavily`, `exa`
+- **Weighted / random / priority selection** with per-provider `PROVIDER_WEIGHTS` overrides (in-memory smooth weighted round-robin in MCP mode, weighted random in CLI mode)
+- **Pool split (`CRAWLING_ENABLED=true`):** keeps dual providers (`tavily`, `exa`) dedicated to scraping so search doesn't drain crawler credits
+- **Common `.env` file support:** configure keys once in `~/.config/multi-search-mcp/.env` (or `MCP_SEARCH_ENV_FILE`) across all MCP clients and CLI sessions
 
-## Install & run
+## Install & Run
 
 ```bash
 npm install
 npm run build
+npm link   # optional: exposes `mcp-search-server` globally
 ```
 
-### MCP server (default)
+### MCP Server (Default)
 
-With no subcommand (or an explicit `mcp` subcommand), the binary starts the MCP
-server on stdio. Configure it in your MCP client, e.g. Claude Desktop / Cline:
+With no subcommand (or `mcp`), the binary starts the MCP server on stdio. Configure it in your MCP client (Claude Code, Codex, Antigravity, Muse Code, Cursor, Cline):
 
 ```json
 {
   "mcpServers": {
-    "search": {
+    "web-access": {
       "command": "npx",
       "args": ["-y", "@abhishekguptain/mcp-search-server"],
       "env": {
-        "TAVILY_API_KEY": "...",
-        "BRAVE_API_KEY": "..."
+        "CRAWLING_ENABLED": "true",
+        "SEARCH_STRATEGY": "weighted",
+        "SCRAPE_STRATEGY": "weighted"
       }
     }
   }
 }
 ```
 
+*(If you store your API keys in `~/.config/multi-search-mcp/.env`, you don't need to repeat them in every MCP client's `env` block.)*
+
+### Common Env File (Optional)
+
+Put shared API keys and settings once in `~/.config/multi-search-mcp/.env` (`chmod 600`) or set `MCP_SEARCH_ENV_FILE=/path/to/your.env`:
+
+```env
+TAVILY_API_KEY=...
+BRAVE_API_KEY=...
+LINKUP_API_KEY=...
+FIRECRAWL_API_KEY=...
+EXA_API_KEY=...
+CRAWLING_ENABLED=true
+SEARCH_STRATEGY=weighted
+SCRAPE_STRATEGY=weighted
+PROVIDER_WEIGHTS=gemini:0
+```
+
+Existing non-empty process / MCP `env` variables always take precedence over values in the file.
+
 ### CLI
 
 ```bash
-node build/index.js search "typescript release notes" --limit 5
-node build/index.js search "typescript release notes" --provider tavily --json
-node build/index.js scrape https://example.com --mode js
-node build/index.js scrape https://example.com --provider firecrawl --json
-node build/index.js providers
-node build/index.js providers --json
-node build/index.js --help
+mcp-search-server search "typescript release notes" --limit 5
+mcp-search-server search "typescript release notes" --provider brave --json
+mcp-search-server scrape https://example.com --mode js
+mcp-search-server scrape https://example.com --provider firecrawl --json
+mcp-search-server providers
+mcp-search-server providers --json
+mcp-search-server --help
 ```
 
-Default CLI output is human-readable (`scrape` prints raw markdown); `--json`
-prints formatted JSON. Exit code is `0` on success and `1` on any error
-(missing/invalid arguments, unknown provider, provider failure, …).
+Default CLI output is human-readable (`scrape` prints raw Markdown); `--json` prints formatted JSON. Exit code is `0` on success and `1` on any error.
 
-## MCP tools
+## MCP Tools
 
 ### `search`
 
 Backwards-compatible with v2.0.4.
 
 - `query` (string, required, non-empty)
-- `provider` (optional enum: `gemini`, `tavily`, `duckduckgo`, `brave`, `linkup`, `exa`)
+- `provider` (optional enum: `tavily`, `exa`, `linkup`, `brave`, `duckduckgo`, `gemini`)
 - `num_results` (integer, optional, default `10`, min `1`, max `20`)
 
-Returns one text content block per result in the v2.0.4 format:
-
-```text
-Title: <title>
-Link: <link>
-Snippet: <snippet>
-Source: <provider>
-```
-
-…plus a `data` field: `{ fallbackTriggered, providersAttemptedOrder, successfulProvider }`.
-`fallbackTriggered` is `true` when no provider was specified (the router picked one).
-An empty result set is an `InternalError`; invalid arguments and router validation
-errors (unknown/disabled/unconfigured provider, pool split, …) are `InvalidParams`.
+Returns one text content block per result in the v2.0.4 format (`Title / Link / Snippet / Source`) plus `data: { fallbackTriggered, providersAttemptedOrder, successfulProvider }`.
 
 ### `scrape`
 
-- `url` (string, required, non-empty; must be a safe public http/https URL)
+- `url` (string, required, non-empty; must be a safe public `http:`/`https:` URL — loopback and private IPs are blocked on initial URLs, DNS lookups, and redirects)
 - `mode` (optional enum: `auto`, `static`, `js`; default `auto`)
-  - `js` requires a JS-capable provider; `static` requires a non-JS provider; `auto` allows either.
+  - `js` requires a JS-capable provider; `static` requires a non-JS provider (`local_http`); `auto` allows either.
 - `provider` (optional enum: `local_http`, `jina`, `cloudflare`, `firecrawl`, `tavily`, `exa`)
 
-Returns the page markdown as text content, plus `data: { provider, url, title }`.
+Returns clean Markdown text content plus `data: { provider, url, title }`.
 
 ### `providers`
 
-No arguments. Returns the search and crawler pools as formatted JSON text (and in
-`data`): per provider `configured`, `weight`, `eligible`, `supportsJs`, plus
-`crawlingEnabled`, `searchStrategy`, `scrapeStrategy`, and `runtimeMode`.
+No arguments. Returns the search and crawler pools (`configured`, `weight`, `eligible`, `supportsJs`), active strategies, `crawlingEnabled`, and `runtimeMode`.
 
-## Provider selection
+## Provider Selection & Pool Split
 
-Selection is stateless per request: exactly one eligible provider handles each
-call. A provider is eligible when it supports the operation, is configured,
-has weight > 0, is in the active pool (see below), and matches the scrape mode.
+Exactly one eligible provider handles each call (configured, weight > 0, in active pool, and matching scrape mode).
 
-Strategies (`SEARCH_STRATEGY` / `SCRAPE_STRATEGY`):
+| Strategy | Behavior |
+| :--- | :--- |
+| `random` *(default for `search`)* | Uniform random pick among eligible providers |
+| `weighted` *(default for `scrape`)* | Proportional to weight — smooth weighted round-robin in MCP mode, weighted random in one-shot CLI mode |
+| `priority` | First eligible provider in configured order |
 
-| Strategy | Meaning |
-|---|---|
-| `random` (default for search) | Uniform random pick among eligible providers |
-| `weighted` (default for scrape) | Pick proportionally to weight (smooth weighted round-robin in MCP mode) |
-| `priority` | First eligible provider in the configured provider order |
+### `CRAWLING_ENABLED` Pool Split
 
-### `CRAWLING_ENABLED` pool split
-
-By default (`CRAWLING_ENABLED` unset/false), search uses
-`tavily, google, duckduckgo, brave` (or your `SEARCH_PROVIDERS` list), and
-crawler-capable providers such as `tavily`/`exa` may also serve search.
-
-With `CRAWLING_ENABLED=true`, the pools split: search uses only search-only
-providers (`linkup, brave, duckduckgo, google` by default), and providers with a
-`scrape` capability (`tavily`, `exa`) are excluded from search — requesting one
-explicitly for search is an error. Use this when you want to reserve dual-capability
-providers for scraping. `SEARCH_PROVIDERS`, when set, overrides the search pool
-in both modes.
+- **Off (default):** `search` uses `tavily, gemini, duckduckgo, brave` (or `SEARCH_PROVIDERS`), and dual providers (`tavily`, `exa`) can serve search.
+- **On (`CRAWLING_ENABLED=true`):** `search` uses search-only providers (`linkup, brave, gemini, duckduckgo` by default); dual providers (`tavily`, `exa`) are reserved exclusively for `scrape` (requesting them for `search` returns an error).
 
 ### `PROVIDER_WEIGHTS`
 
-Comma-separated `name:weight` overrides, e.g. `PROVIDER_WEIGHTS=firecrawl:500,tavily:0`.
-Weight `0` disables a provider. Unknown names, negative, or non-integer weights
-are configuration errors.
+Comma-separated `name:weight` overrides, e.g. `PROVIDER_WEIGHTS=firecrawl:1000,tavily:500,gemini:0`.
+- Weight `0` disables a provider (including explicit `provider` requests).
+- Unknown names, negative numbers, or non-integers fail fast as configuration errors.
 
-## Environment variables
+## Free-Tier Connectors & Environment Variables
 
-Pass these via your MCP client's `env` block or your shell — not a `.env` file
-the server does not load.
+| Provider | Capability | Default Weight | Free Quota | Env Vars | Signup / Notes |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `local_http` | `scrape` (static) | `1000` | Unlimited | — | Always on; HTTP + Readability + Turndown |
+| `duckduckgo` | `search` | `1000` | Unlimited | — | Always on; no key (may rate-limit HTML requests) |
+| `jina` | `scrape` (JS) | `1000` | 20 RPM keyless | `JINA_API_KEY` *(optional)* | https://jina.ai/reader (key raises limit to 500 RPM + 10M bonus tokens) |
+| `linkup` | `search` | `4000` | ~$20/mo (~4,000 queries) | `LINKUP_API_KEY` | https://app.linkup.so (no card) |
+| `firecrawl` | `scrape` (JS) | `1000` | 1,000 credits/mo | `FIRECRAWL_API_KEY` | https://www.firecrawl.dev (v2 `/scrape`, no card) |
+| `tavily` | `search` + `scrape` (JS) | `1000` | 1,000 credits/mo | `TAVILY_API_KEY` | https://www.tavily.com (`/search` + `/extract`, no card) |
+| `exa` | `search` + `scrape` (JS) | `1500` | $10/mo (~10k pages) | `EXA_API_KEY` | https://dashboard.exa.ai (`/search` + `/contents`, no card) |
+| `cloudflare` | `scrape` (JS) | `500` | 10 browser-min/day | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | https://dash.cloudflare.com (Workers Free, Browser Rendering – Edit) |
+| `brave` | `search` | `1000` | $5/mo (~1,000 queries) | `BRAVE_API_KEY` | https://brave.com/search/api (card on file) |
+| `gemini` | `search` | `1000` | Tier 1 AI Studio | `GEMINI_API_KEY`, `GEMINI_MODEL` *(optional)* | https://aistudio.google.com/apikey (Google Search Grounding; default `gemini-3.5-flash-lite`; set `gemini:0` if unbilled) |
 
-| Provider | Capability | Env vars | Notes |
-|---|---|---|---|
-| `local_http` | scrape | — | Always configured; static HTTP fetch + readability |
-| `jina` | scrape (JS) | `JINA_API_KEY` (optional) | Keyless works; key raises rate limits |
-| `cloudflare` | scrape (JS) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Browser Rendering API |
-| `firecrawl` | scrape (JS) | `FIRECRAWL_API_KEY` | |
-| `tavily` | search + scrape (JS) | `TAVILY_API_KEY` | |
-| `exa` | search + scrape (JS) | `EXA_API_KEY` | |
-| `linkup` | search | `LINKUP_API_KEY` | Highest default search weight |
-| `brave` | search | `BRAVE_API_KEY` | |
-| `duckduckgo` | search | — | Always configured; no key |
-| `gemini` | search | `GEMINI_API_KEY` (optional `GEMINI_MODEL`) | Custom Search API + engine ID |
-
-General configuration:
+### General Configuration
 
 | Variable | Default | Meaning |
-|---|---|---|
-| `CRAWLING_ENABLED` | unset (off) | `true`/`1` splits search/crawler pools (see above) |
-| `SEARCH_PROVIDERS` | per pool, see above | Comma-separated search provider order/pool |
+| :--- | :--- | :--- |
+| `MCP_SEARCH_ENV_FILE` | `~/.config/multi-search-mcp/.env` | Optional common `.env` file path |
+| `CRAWLING_ENABLED` | unset (`false`) | `true`/`1` reserves dual providers (`tavily`, `exa`) for scraping |
+| `SEARCH_PROVIDERS` | per pool (see above) | Comma-separated search provider list/order |
 | `SEARCH_STRATEGY` | `random` | `random` \| `weighted` \| `priority` |
 | `SCRAPE_STRATEGY` | `weighted` | `random` \| `weighted` \| `priority` |
 | `PROVIDER_WEIGHTS` | built-in defaults | `name:weight` overrides; `0` disables |
@@ -161,20 +151,6 @@ General configuration:
 ## Development
 
 ```bash
-npm run build   # tsc → build/ (build/index.js is executable, shebang included)
-npm test        # builds tests and runs node:test suites in tests/
+npm run build   # tsc → build/ (build/index.js is executable with shebang)
+npm test        # compiles and runs all node:test suites in tests/
 ```
-
-## Common env file (optional)
-
-Instead of duplicating API keys across every MCP client config, put them once in `~/.config/multi-search-mcp/.env` (or point `MCP_SEARCH_ENV_FILE` to any `.env` file):
-
-```env
-TAVILY_API_KEY=...
-BRAVE_API_KEY=...
-FIRECRAWL_API_KEY=...
-CRAWLING_ENABLED=true
-PROVIDER_WEIGHTS=firecrawl:1000,tavily:1000,jina:1000
-```
-
-Process / MCP `env` variables always take precedence over values in the file.
