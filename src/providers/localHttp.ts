@@ -1,6 +1,9 @@
 import axios from 'axios';
+import dns from 'node:dns';
+import http from 'node:http';
+import https from 'node:https';
 import type { Provider } from '../types.js';
-import { assertSafeHttpUrl, htmlToMarkdown } from '../htmlToMarkdown.js';
+import { assertSafeHttpUrl, htmlToMarkdown, isPrivateAddress } from '../htmlToMarkdown.js';
 
 function headerValue(headers: any, name: string): string | undefined {
   if (!headers) return undefined;
@@ -9,6 +12,27 @@ function headerValue(headers: any, name: string): string | undefined {
   for (const k of Object.keys(headers)) if (k.toLowerCase() === name.toLowerCase()) return String(headers[k]);
   return undefined;
 }
+
+function safeLookup(hostname: string, options: any, cb: any): void {
+  const callback = typeof options === 'function' ? options : cb;
+  const opts = typeof options === 'object' && options ? options : {};
+  dns.lookup(hostname, { all: true }, (err, addresses) => {
+    if (err) return callback(err);
+    if (!addresses || addresses.length === 0) {
+      return callback(new Error(`assertSafeHttpUrl: DNS lookup returned no addresses for "${hostname}"`));
+    }
+    for (const entry of addresses) {
+      if (isPrivateAddress(entry.address)) {
+        return callback(new Error(`assertSafeHttpUrl: blocked resolved private/loopback address "${entry.address}" for "${hostname}"`));
+      }
+    }
+    if (opts.all) return callback(null, addresses);
+    return callback(null, addresses[0].address, addresses[0].family);
+  });
+}
+
+const httpAgent = new http.Agent({ lookup: safeLookup as any });
+const httpsAgent = new https.Agent({ lookup: safeLookup as any });
 
 export const localHttpProvider: Provider = {
   name: 'local_http',
@@ -26,6 +50,8 @@ export const localHttpProvider: Provider = {
         maxBodyLength: 5 * 1024 * 1024,
         responseType: 'text',
         validateStatus: () => true,
+        httpAgent,
+        httpsAgent,
         headers: {
           Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8',
           'User-Agent': 'mcp-search-server/3.0 (+https://github.com/guptabhishek/multi-search-mcp)',

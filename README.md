@@ -32,7 +32,7 @@ server on stdio. Configure it in your MCP client, e.g. Claude Desktop / Cline:
   "mcpServers": {
     "search": {
       "command": "npx",
-      "args": ["-y", "mcp-search-server"],
+      "args": ["-y", "@abhishekguptain/mcp-search-server"],
       "env": {
         "TAVILY_API_KEY": "...",
         "BRAVE_API_KEY": "..."

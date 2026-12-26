@@ -62,7 +62,7 @@ test('tools/list returns search, scrape, providers with exact search schema', as
     assert.equal(numResults.default, 10);
     assert.equal(numResults.minimum, 1);
     assert.equal(numResults.maximum, 20);
-    assert.deepEqual(search.inputSchema.properties.provider.enum, ['google', 'tavily', 'duckduckgo', 'brave', 'linkup', 'exa']);
+    assert.deepEqual(search.inputSchema.properties.provider.enum, ['tavily']);
     const scrape: any = list.tools.find((t: any) => t.name === 'scrape');
     assert.deepEqual(scrape.inputSchema.required, ['url']);
     assert.equal(scrape.inputSchema.additionalProperties, false);
@@ -223,4 +223,48 @@ test('runCli --help returns 0 and missing/invalid args return 1', async () => {
   const failing = capture();
   assert.equal(await runCli(['search', 'q', '--provider', 'nope'], failing.deps(makeRouter())), 1);
   assert.match(failing.errs.join('\n'), /unknown provider/i);
+});
+
+test('tools/call rejects malformed provider and unexpected extra arguments with InvalidParams', async () => {
+  const { client, server } = await connectClient();
+  try {
+    await assert.rejects(
+      client.callTool({ name: 'search', arguments: { query: 'hi', provider: 123 as any } }, passthroughSchema),
+      /provider must be a non-empty string/i,
+    );
+    await assert.rejects(
+      client.callTool({ name: 'scrape', arguments: { url: 'https://example.com', provider: '' } }, passthroughSchema),
+      /provider must be a non-empty string/i,
+    );
+    await assert.rejects(
+      client.callTool({ name: 'search', arguments: { query: 'hi', bogus: true } as any }, passthroughSchema),
+      /Unexpected argument "bogus"/i,
+    );
+    await assert.rejects(
+      client.callTool({ name: 'providers', arguments: { extra: 1 } as any }, passthroughSchema),
+      /Unexpected argument "extra"/i,
+    );
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test('tools/call scrape uses smooth weighted round-robin across repeated MCP calls', async () => {
+  const router = new Router(stubProviders(), { PROVIDER_WEIGHTS: 'tavily:2,local_http:1', SCRAPE_STRATEGY: 'weighted' }, 'mcp');
+  const { client, server } = await connectClient(router);
+  try {
+    const picked: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const res: any = await client.callTool(
+        { name: 'scrape', arguments: { url: 'https://example.com' } },
+        passthroughSchema,
+      );
+      picked.push(res.data.provider);
+    }
+    assert.deepEqual(picked, ['tavily', 'local_http', 'tavily', 'tavily', 'local_http', 'tavily']);
+  } finally {
+    await client.close();
+    await server.close();
+  }
 });

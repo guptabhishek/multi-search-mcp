@@ -75,6 +75,19 @@ function isPrivateIPv6(groups: number[]): boolean {
   return false;
 }
 
+
+export function isPrivateAddress(ip: string): boolean {
+  let host = ip.toLowerCase();
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  const v4 = parseIPv4(host);
+  if (v4) return isPrivateIPv4(v4);
+  if (host.includes(":")) {
+    const groups = expandIPv6(host);
+    if (groups) return isPrivateIPv6(groups);
+  }
+  return false;
+}
+
 export function assertSafeHttpUrl(rawUrl: string): URL {
   let url: URL;
   try {

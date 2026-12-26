@@ -29,6 +29,21 @@ export interface ProviderListInfo {
   crawlerPool: ProviderInfo[];
 }
 
+
+const DEFAULT_TIMEOUT_MS = 30000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 export class Router {
   readonly config: AppConfig;
   private readonly searchPicker = new SmoothWeightedPicker();
@@ -134,7 +149,7 @@ export class Router {
     if (!provider.search) {
       throw new Error(`Router: provider "${provider.name}" does not support search`);
     }
-    const items = await provider.search(input, this.env);
+    const items = await withTimeout(provider.search(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} search`);
     return { provider: provider.name, items };
   }
 
@@ -144,11 +159,11 @@ export class Router {
     if (!provider.scrape) {
       throw new Error(`Router: provider "${provider.name}" does not support scrape`);
     }
-    const res = await provider.scrape(input, this.env);
+    const res = await withTimeout(provider.scrape(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} scrape`);
     if (!res.markdown || res.markdown.trim().length === 0) {
       throw new Error(`Router: provider "${provider.name}" returned empty markdown for ${input.url}`);
     }
-    return { ...res, provider: provider.name, url: input.url };
+    return { ...res, provider: provider.name, url: res.url || input.url };
   }
 
   listProviders(): ProviderListInfo {
