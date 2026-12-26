@@ -137,7 +137,7 @@ test('localHttp follows safe redirect then converts', async () => {
 });
 
 test('registry completeness', () => {
-  assert.deepEqual(ALL_PROVIDERS.map((p) => p.name), ['local_http', 'jina', 'cloudflare', 'firecrawl', 'tavily', 'exa', 'linkup', 'brave', 'duckduckgo', 'google']);
+  assert.deepEqual(ALL_PROVIDERS.map((p) => p.name), ['local_http', 'jina', 'cloudflare', 'firecrawl', 'tavily', 'exa', 'linkup', 'brave', 'duckduckgo', 'gemini']);
   assert.equal(ALL_PROVIDERS.length, 10);
   assert.equal(DEFAULT_WEIGHTS.cloudflare, 500);
   assert.equal(DEFAULT_WEIGHTS.exa, 1500);
@@ -150,11 +150,47 @@ test('registry completeness', () => {
   assert.equal(byName.firecrawl.isConfigured(env()), false);
   assert.equal(byName.firecrawl.isConfigured(env({ FIRECRAWL_API_KEY: 'k' })), true);
   assert.equal(byName.cloudflare.isConfigured(env({ CLOUDFLARE_ACCOUNT_ID: 'a' })), false);
-  assert.equal(byName.google.isConfigured(env({ GOOGLE_API_KEY: 'k' })), false);
-  assert.equal(byName.google.isConfigured(env({ GOOGLE_API_KEY: 'k', GOOGLE_CX: 'c' })), true);
+  assert.equal(byName.gemini.isConfigured(env()), false);
+  assert.equal(byName.gemini.isConfigured(env({ GEMINI_API_KEY: 'k' })), true);
   assert.equal(byName.duckduckgo.isConfigured(env()), true);
   assert.ok(byName.tavily.capabilities.includes('search') && byName.tavily.capabilities.includes('scrape'));
   assert.ok(byName.exa.capabilities.includes('search') && byName.exa.capabilities.includes('scrape'));
   assert.equal(byName.local_http.supportsJs, false);
   assert.equal(byName.jina.supportsJs, true);
+});
+
+test('gemini grounding search parses chunks and supports', async () => {
+  const { geminiProvider } = await import('../src/providers/gemini.js');
+  const origPost = (await import('axios')).default.post;
+  const axiosMod = (await import('axios')).default;
+  axiosMod.post = (async () => ({
+    status: 200,
+    data: {
+      candidates: [
+        {
+          content: { parts: [{ text: 'Fallback summary' }] },
+          groundingMetadata: {
+            groundingChunks: [
+              { web: { uri: 'https://example.com/a', title: 'Site A' } },
+              { web: { uri: 'https://example.com/b', title: 'Site B' } },
+            ],
+            groundingSupports: [
+              { segment: { text: 'Fact about A.' }, groundingChunkIndices: [0] },
+            ],
+          },
+        },
+      ],
+    },
+  })) as any;
+  try {
+    const items = await geminiProvider.search!({ query: 'test', numResults: 2 }, { GEMINI_API_KEY: 'k' });
+    assert.equal(items.length, 2);
+    assert.equal(items[0].title, 'Site A');
+    assert.equal(items[0].link, 'https://example.com/a');
+    assert.equal(items[0].snippet, 'Fact about A.');
+    assert.equal(items[0].provider, 'gemini');
+    assert.equal(items[1].snippet, 'Fallback summary');
+  } finally {
+    axiosMod.post = origPost;
+  }
 });

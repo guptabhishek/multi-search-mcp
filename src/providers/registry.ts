@@ -8,7 +8,7 @@ import { exaProvider } from './exa.js';
 import { linkupProvider } from './linkup.js';
 import { braveProvider } from './brave.js';
 import { duckduckgoProvider } from './duckduckgo.js';
-import { googleProvider } from './google.js';
+import { geminiProvider } from './gemini.js';
 
 export const ALL_PROVIDERS: readonly Provider[] = [
   localHttpProvider,
@@ -20,7 +20,7 @@ export const ALL_PROVIDERS: readonly Provider[] = [
   linkupProvider,
   braveProvider,
   duckduckgoProvider,
-  googleProvider,
+  geminiProvider,
 ];
 
 export const DEFAULT_WEIGHTS: Record<string, number> = Object.fromEntries(

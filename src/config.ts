@@ -10,7 +10,7 @@ export const KNOWN_PROVIDERS = [
   'linkup',
   'brave',
   'duckduckgo',
-  'google',
+  'gemini',
 ] as const;
 
 export const DEFAULT_PROVIDER_WEIGHTS: Record<string, number> = {
@@ -23,12 +23,12 @@ export const DEFAULT_PROVIDER_WEIGHTS: Record<string, number> = {
   linkup: 4000,
   brave: 1000,
   duckduckgo: 1000,
-  google: 1000,
+  gemini: 1000,
 };
 
 export const DEFAULT_NUM_RESULTS = 10;
 
-const LEGACY_DEFAULT_PROVIDERS = ['tavily', 'google', 'duckduckgo', 'brave'];
+const LEGACY_DEFAULT_PROVIDERS = ['tavily', 'gemini', 'duckduckgo', 'brave'];
 
 function parseLegacyProviders(val: string | undefined): string[] {
   if (!val) return [...LEGACY_DEFAULT_PROVIDERS];
@@ -103,9 +103,9 @@ export function loadConfig(
   if (explicitSearchProviders) {
     searchProviders = env.SEARCH_PROVIDERS!.split(',').map((p) => p.trim()).filter(Boolean);
   } else if (crawlingEnabled) {
-    searchProviders = ['linkup', 'brave', 'duckduckgo', 'google'];
+    searchProviders = ['linkup', 'brave', 'gemini', 'duckduckgo'];
   } else {
-    searchProviders = ['tavily', 'google', 'duckduckgo', 'brave'];
+    searchProviders = ['tavily', 'gemini', 'duckduckgo', 'brave'];
   }
   const weightsEnv = env.PROVIDER_WEIGHTS;
   return {

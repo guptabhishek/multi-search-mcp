@@ -9,7 +9,7 @@ scenes. If the selected provider fails, the error is returned to the caller.
 
 - 3 MCP tools: `search`, `scrape`, `providers` (stdio transport)
 - Thin CLI with `search`, `scrape`, and `providers` subcommands
-- 10 providers: search (`tavily`, `exa`, `linkup`, `brave`, `duckduckgo`, `google`)
+- 10 providers: search (`tavily`, `exa`, `linkup`, `brave`, `duckduckgo`, `gemini`)
   and crawlers (`local_http`, `jina`, `cloudflare`, `firecrawl`), with `tavily`/`exa`
   capable of both
 - Weighted/random/priority provider selection, overridable per provider
@@ -65,7 +65,7 @@ prints formatted JSON. Exit code is `0` on success and `1` on any error
 Backwards-compatible with v2.0.4.
 
 - `query` (string, required, non-empty)
-- `provider` (optional enum: `google`, `tavily`, `duckduckgo`, `brave`, `linkup`, `exa`)
+- `provider` (optional enum: `gemini`, `tavily`, `duckduckgo`, `brave`, `linkup`, `exa`)
 - `num_results` (integer, optional, default `10`, min `1`, max `20`)
 
 Returns one text content block per result in the v2.0.4 format:
@@ -146,7 +146,7 @@ the server does not load.
 | `linkup` | search | `LINKUP_API_KEY` | Highest default search weight |
 | `brave` | search | `BRAVE_API_KEY` | |
 | `duckduckgo` | search | — | Always configured; no key |
-| `google` | search | `GOOGLE_API_KEY`, `GOOGLE_CX` | Custom Search API + engine ID |
+| `gemini` | search | `GEMINI_API_KEY` (optional `GEMINI_MODEL`) | Custom Search API + engine ID |
 
 General configuration:
 

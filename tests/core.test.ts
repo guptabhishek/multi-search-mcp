@@ -27,13 +27,13 @@ test('parseWeights throws on malformed/negative/non-integer/unknown', () => {
 test('loadConfig defaults and crawling pools', () => {
   const off = loadConfig({});
   assert.equal(off.crawlingEnabled, false);
-  assert.deepEqual(off.searchProviders, ['tavily', 'google', 'duckduckgo', 'brave']);
+  assert.deepEqual(off.searchProviders, ['tavily', 'gemini', 'duckduckgo', 'brave']);
   assert.equal(off.searchStrategy, 'random');
   assert.equal(off.scrapeStrategy, 'weighted');
   assert.equal(off.defaultNumResults, 10);
   const on = loadConfig({ CRAWLING_ENABLED: 'true' });
   assert.equal(on.crawlingEnabled, true);
-  assert.deepEqual(on.searchProviders, ['linkup', 'brave', 'duckduckgo', 'google']);
+  assert.deepEqual(on.searchProviders, ['linkup', 'brave', 'gemini', 'duckduckgo']);
   const exp = loadConfig({ SEARCH_PROVIDERS: 'tavily,exa', SEARCH_STRATEGY: 'priority', SCRAPE_STRATEGY: 'random' });
   assert.deepEqual(exp.searchProviders, ['tavily', 'exa']);
   assert.equal(exp.explicitSearchProviders, true);
@@ -146,7 +146,7 @@ test('Router weight 0 blocks explicit, unknown/unconfigured errors', () => {
 test('Router no fallback on search error, empty scrape rejected', async () => {
   let secondCalls = 0;
   const failing = fakeProvider({ name: 'tavily', search: async () => { throw new Error('boom'); } });
-  const second = fakeProvider({ name: 'google', search: async () => { secondCalls++; return []; } });
+  const second = fakeProvider({ name: 'gemini', search: async () => { secondCalls++; return []; } });
   const r = new Router([failing, second], { SEARCH_STRATEGY: 'priority' });
   await assert.rejects(r.search({ query: 'q', numResults: 1 }), /boom/);
   assert.equal(secondCalls, 0);
@@ -156,15 +156,15 @@ test('Router no fallback on search error, empty scrape rejected', async () => {
 });
 
 test('Router MCP smooth WRR vs CLI weighted random', () => {
-  const providers = [fakeProvider({ name: 'brave' }), fakeProvider({ name: 'google' })];
-  const env = { SEARCH_STRATEGY: 'weighted', SEARCH_PROVIDERS: 'brave,google', PROVIDER_WEIGHTS: 'brave:2,google:1' };
+  const providers = [fakeProvider({ name: 'brave' }), fakeProvider({ name: 'gemini' })];
+  const env = { SEARCH_STRATEGY: 'weighted', SEARCH_PROVIDERS: 'brave,gemini', PROVIDER_WEIGHTS: 'brave:2,gemini:1' };
   const mcp = new Router(providers, env, 'mcp');
-  assert.deepEqual(Array.from({ length: 6 }, () => mcp.selectProvider('search').name), ['brave', 'google', 'brave', 'brave', 'google', 'brave']);
+  assert.deepEqual(Array.from({ length: 6 }, () => mcp.selectProvider('search').name), ['brave', 'gemini', 'brave', 'brave', 'gemini', 'brave']);
   const cli = new Router(providers, env, 'cli');
   const counts: Record<string, number> = {};
   for (let i = 0; i < 3000; i++) { const n = cli.selectProvider('search').name; counts[n] = (counts[n] ?? 0) + 1; }
   assert.ok(counts.brave > 1700 && counts.brave < 2300, JSON.stringify(counts));
-  assert.ok(counts.google > 700 && counts.google < 1300, JSON.stringify(counts));
+  assert.ok(counts.gemini > 700 && counts.gemini < 1300, JSON.stringify(counts));
 });
 
 test('parseEnvContent handles comments, export prefix, and quotes', () => {
