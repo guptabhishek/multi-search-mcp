@@ -115,7 +115,7 @@ Exactly one eligible provider handles each call (configured, weight > 0, in acti
 
 ### `CRAWLING_ENABLED` Pool Split
 
-- **Off (default):** `search` uses `tavily, gemini, duckduckgo, brave` (or `SEARCH_PROVIDERS`), and dual providers (`tavily`, `exa`) can serve search.
+- **Off (default):** `search` uses `tavily, gemini, duckduckgo, brave, linkup, exa` (or `SEARCH_PROVIDERS`), and dual providers (`tavily`, `exa`) can serve search.
 - **On (`CRAWLING_ENABLED=true`):** `search` uses search-only providers (`linkup, brave, gemini, duckduckgo` by default); dual providers (`tavily`, `exa`) are reserved exclusively for `scrape` (requesting them for `search` returns an error).
 
 ### `PROVIDER_WEIGHTS`

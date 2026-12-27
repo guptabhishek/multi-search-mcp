@@ -29,7 +29,7 @@ test('parseWeights throws on malformed/negative/non-integer/unknown', () => {
 test('loadConfig defaults and crawling pools', () => {
   const off = loadConfig({});
   assert.equal(off.crawlingEnabled, false);
-  assert.deepEqual(off.searchProviders, ['tavily', 'gemini', 'duckduckgo', 'brave']);
+  assert.deepEqual(off.searchProviders, ['tavily', 'gemini', 'duckduckgo', 'brave', 'linkup', 'exa']);
   assert.equal(off.searchStrategy, 'random');
   assert.equal(off.scrapeStrategy, 'weighted');
   assert.equal(off.defaultNumResults, 10);
@@ -219,4 +219,12 @@ test('non-global addresses are blocked, public ones pass', () => {
 
 test('redactMessage strips URL credentials, query and fragment', () => {
   assert.equal(redactMessage('HTTP 403 fetching https://u:p@host.test/a?sig=abc#x'), 'HTTP 403 fetching https://host.test/a');
+});
+
+test('router caps long search snippets', async () => {
+  const long = { name: 'long', capabilities: ['search' as const], defaultWeight: 1, isConfigured: () => true,
+    search: async () => [{ title: 't', link: 'https://example.com', snippet: 'x'.repeat(5000), provider: 'long' }] };
+  const router = new Router([long], {}, 'cli');
+  const res = await router.search({ query: 'q', numResults: 1, provider: 'long' });
+  assert.equal(res.items[0].snippet.length, 1000);
 });

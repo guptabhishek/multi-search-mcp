@@ -32,6 +32,7 @@ export interface ProviderListInfo {
 
 
 const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_SNIPPET_CHARS = 1000;
 
 function redacted(error: unknown): never {
   throw new Error(redactMessage(error instanceof Error ? error.message : String(error)));
@@ -158,7 +159,11 @@ export class Router {
       throw new Error(`Router: provider "${provider.name}" does not support search`);
     }
     const items = await withTimeout(provider.search(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} search`).catch(redacted);
-    return { provider: provider.name, items };
+    // Some providers return whole pages as snippets; cap them to keep agent context small.
+    return {
+      provider: provider.name,
+      items: items.map((item) => ({ ...item, snippet: item.snippet.slice(0, MAX_SNIPPET_CHARS) })),
+    };
   }
 
   async scrape(input: ScrapeInput): Promise<ScrapeResult> {
