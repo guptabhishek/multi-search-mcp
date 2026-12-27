@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.0",
-    "@modelcontextprotocol/sdk": "1.16.0",
+    "@modelcontextprotocol/sdk": "1.32.0",
     "axios": "^1.9.0",
     "cheerio": "^1.1.2"
   },
