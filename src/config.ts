@@ -105,7 +105,7 @@ export function loadConfig(
   } else if (crawlingEnabled) {
     searchProviders = ['linkup', 'brave', 'gemini', 'duckduckgo'];
   } else {
-    searchProviders = ['tavily', 'gemini', 'duckduckgo', 'brave'];
+    searchProviders = ['tavily', 'gemini', 'duckduckgo', 'brave', 'linkup', 'exa'];
   }
   const weightsEnv = env.PROVIDER_WEIGHTS;
   return {

@@ -11,7 +11,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 
 # Copy source and build
 COPY src ./src
-RUN npm run build
+RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 # Use production environment
 ENV NODE_ENV=production
