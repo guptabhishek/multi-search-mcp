@@ -33,7 +33,7 @@ With no subcommand (or `mcp`), the binary starts the MCP server on stdio. Config
   "mcpServers": {
     "web-access": {
       "command": "npx",
-      "args": ["-y", "@abhishekguptain/mcp-search-server"],
+      "args": ["-y", "@abhishekguptain/mcp-search-server@3.0.0"],
       "env": {
         "CRAWLING_ENABLED": "true",
         "SEARCH_STRATEGY": "weighted",
