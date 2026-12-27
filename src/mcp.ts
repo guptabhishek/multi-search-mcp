@@ -134,7 +134,7 @@ export function createMcpServer(router: Router = new Router(ALL_PROVIDERS, proce
             text: `Title: ${item.title}\nLink: ${item.link}\nSnippet: ${item.snippet}\nSource: ${item.provider}`,
           })),
           data: {
-            fallbackTriggered: !provider,
+            fallbackTriggered: false,
             providersAttemptedOrder: [result.provider],
             successfulProvider: result.provider,
           },

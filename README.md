@@ -16,6 +16,8 @@ A unified, lightweight MCP server **and** CLI for web search and URL-to-Markdown
 
 ## Install & Run
 
+Requires Node.js 22.12 or later.
+
 ```bash
 npm install
 npm run build

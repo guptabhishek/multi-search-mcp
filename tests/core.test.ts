@@ -1,3 +1,5 @@
+import { isPrivateAddress } from '../src/htmlToMarkdown.js';
+import { redactMessage } from '../src/redact.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -206,4 +208,15 @@ test('loadEnvFile fills missing vars and preserves existing env overrides', () =
 test('loadEnvFile returns null cleanly when file is missing', () => {
   const target: NodeJS.ProcessEnv = { MCP_SEARCH_ENV_FILE: '/tmp/does-not-exist-mcp-search-env' };
   assert.equal(loadEnvFile(target), null);
+});
+
+test('non-global addresses are blocked, public ones pass', () => {
+  for (const ip of ['100.64.0.1', '198.18.0.1', '224.0.0.1', '255.255.255.255', '64:ff9b::7f00:1', '2002:7f00:1::', '::ffff:10.0.0.1', 'fd00::1']) {
+    assert.equal(isPrivateAddress(ip), true, ip);
+  }
+  for (const ip of ['8.8.8.8', '2606:4700:4700::1111', 'example.com']) assert.equal(isPrivateAddress(ip), false, ip);
+});
+
+test('redactMessage strips URL credentials, query and fragment', () => {
+  assert.equal(redactMessage('HTTP 403 fetching https://u:p@host.test/a?sig=abc#x'), 'HTTP 403 fetching https://host.test/a');
 });

@@ -84,7 +84,7 @@ test('tools/call search returns v2.0.4 text format and data fields', async () =>
     assert.equal(result.content[0].type, 'text');
     assert.equal(result.content[0].text, 'Title: Stub Result\nLink: https://example.com/stub\nSnippet: for hello world\nSource: tavily');
     assert.equal(result.data.successfulProvider, 'tavily');
-    assert.equal(result.data.fallbackTriggered, true);
+    assert.equal(result.data.fallbackTriggered, false);
     assert.deepEqual(result.data.providersAttemptedOrder, ['tavily']);
 
     const explicit: any = await client.callTool(
@@ -173,7 +173,7 @@ test('runCli search --json', async () => {
   const parsed = JSON.parse(c.lines.join('\n'));
   assert.equal(parsed.provider, 'tavily');
   assert.equal(parsed.successfulProvider, 'tavily');
-  assert.equal(parsed.fallbackTriggered, true);
+  assert.equal(parsed.fallbackTriggered, false);
   assert.equal(parsed.items[0].title, 'Stub Result');
   assert.equal(c.errs.length, 0);
 });
@@ -266,5 +266,11 @@ test('tools/call scrape uses smooth weighted round-robin across repeated MCP cal
   } finally {
     await client.close();
     await server.close();
+  }
+});
+
+test('runCli rejects flags the command does not use, and an empty provider', async () => {
+  for (const argv of [['search', 'x', '--mode', 'js'], ['scrape', 'https://example.com', '--limit', '2'], ['providers', '--provider', 'brave'], ['search', 'x', '--provider=']]) {
+    assert.equal(await runCli(argv, { out: () => {}, err: () => {} }), 1, argv.join(' '));
   }
 });

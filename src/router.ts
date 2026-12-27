@@ -11,6 +11,7 @@ import type {
 import { loadConfig, type AppConfig } from './config.js';
 import { SmoothWeightedPicker, pickWeightedRandom } from './weighted.js';
 import { assertSafeHttpUrl } from './htmlToMarkdown.js';
+import { redactMessage } from './redact.js';
 
 export interface ProviderInfo {
   name: string;
@@ -31,6 +32,10 @@ export interface ProviderListInfo {
 
 
 const DEFAULT_TIMEOUT_MS = 30000;
+
+function redacted(error: unknown): never {
+  throw new Error(redactMessage(error instanceof Error ? error.message : String(error)));
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -115,6 +120,9 @@ export class Router {
       if (this.weightFor(provider) === 0) {
         throw new Error(`Router: provider "${name}" is disabled (weight 0)`);
       }
+      if (op === 'search' && this.env.SEARCH_PROVIDERS?.trim() && !this.config.searchProviders.includes(name)) {
+        throw new Error(`Router: provider "${name}" is not listed in SEARCH_PROVIDERS`);
+      }
       if (this.blockedByPoolSplit(provider, op)) {
         throw new Error(
           `Router: provider "${name}" is a crawler/scrape provider and cannot be used for search when CRAWLING_ENABLED=true`,
@@ -149,17 +157,21 @@ export class Router {
     if (!provider.search) {
       throw new Error(`Router: provider "${provider.name}" does not support search`);
     }
-    const items = await withTimeout(provider.search(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} search`);
+    const items = await withTimeout(provider.search(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} search`).catch(redacted);
     return { provider: provider.name, items };
   }
 
   async scrape(input: ScrapeInput): Promise<ScrapeResult> {
-    assertSafeHttpUrl(input.url);
+    try {
+      assertSafeHttpUrl(input.url);
+    } catch (error) {
+      redacted(error);
+    }
     const provider = this.selectProvider('scrape', { provider: input.provider, mode: input.mode });
     if (!provider.scrape) {
       throw new Error(`Router: provider "${provider.name}" does not support scrape`);
     }
-    const res = await withTimeout(provider.scrape(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} scrape`);
+    const res = await withTimeout(provider.scrape(input, this.env), DEFAULT_TIMEOUT_MS, `${provider.name} scrape`).catch(redacted);
     if (!res.markdown || res.markdown.trim().length === 0) {
       throw new Error(`Router: provider "${provider.name}" returned empty markdown for ${input.url}`);
     }

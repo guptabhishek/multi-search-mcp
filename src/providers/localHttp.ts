@@ -44,6 +44,7 @@ export const localHttpProvider: Provider = {
     let current = assertSafeHttpUrl(input.url).href;
     for (let redirect = 0; redirect <= 5; redirect++) {
       const res: any = await axios.get(current, {
+        proxy: false,
         maxRedirects: 0,
         timeout: 15000,
         maxContentLength: 5 * 1024 * 1024,

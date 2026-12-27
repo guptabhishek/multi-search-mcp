@@ -61,7 +61,14 @@ function parseArgs(args: string[]): Parsed {
     else if (a.startsWith('--')) { p.error = `Unknown option: ${a}`; return p; }
     else p.positional.push(a);
   }
+  if (p.provider !== undefined && !p.provider.trim()) p.error = '--provider requires a value';
   return p;
+}
+
+/** Reject flags that the command would otherwise ignore. */
+function unusedFlag(p: Parsed, allowed: Array<'limit' | 'provider' | 'mode'>): string | undefined {
+  const flag = (['limit', 'provider', 'mode'] as const).find((f) => p[f] !== undefined && !allowed.includes(f));
+  return flag ? `--${flag} is not valid for this command` : undefined;
 }
 
 export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number> {
@@ -80,7 +87,8 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     if (command === 'search') {
       const p = parseArgs(rest);
       if (p.help) { out(USAGE); return 0; }
-      if (p.error) { err(`Error: ${p.error}`); err(USAGE); return 1; }
+      const bad = p.error ?? unusedFlag(p, ['limit', 'provider']);
+      if (bad) { err(`Error: ${bad}`); err(USAGE); return 1; }
       const query = p.positional.join(' ').trim();
       if (!query) { err('Error: search requires a query'); err(USAGE); return 1; }
       const result = await router.search({ query, numResults: p.limit ?? 10, provider: p.provider });
@@ -88,7 +96,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
         out(JSON.stringify({
           provider: result.provider,
           successfulProvider: result.provider,
-          fallbackTriggered: !p.provider,
+          fallbackTriggered: false,
           providersAttemptedOrder: [result.provider],
           items: result.items,
         }, null, 2));
@@ -107,7 +115,8 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     if (command === 'scrape') {
       const p = parseArgs(rest);
       if (p.help) { out(USAGE); return 0; }
-      if (p.error) { err(`Error: ${p.error}`); err(USAGE); return 1; }
+      const bad = p.error ?? unusedFlag(p, ['mode', 'provider']);
+      if (bad) { err(`Error: ${bad}`); err(USAGE); return 1; }
       const url = p.positional[0];
       if (!url) { err('Error: scrape requires a URL'); err(USAGE); return 1; }
       if (p.positional.length > 1) { err(`Error: unexpected argument: ${p.positional[1]}`); return 1; }
@@ -131,7 +140,8 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     if (command === 'providers') {
       const p = parseArgs(rest);
       if (p.help) { out(USAGE); return 0; }
-      if (p.error) { err(`Error: ${p.error}`); err(USAGE); return 1; }
+      const bad = p.error ?? unusedFlag(p, []);
+      if (bad) { err(`Error: ${bad}`); err(USAGE); return 1; }
       if (p.positional.length > 0) { err(`Error: unexpected argument: ${p.positional[0]}`); return 1; }
       const info = router.listProviders();
       if (p.json) {

@@ -1,17 +1,20 @@
 {
   "name": "@abhishekguptain/mcp-search-server",
   "version": "3.0.0",
-  "description": "Multi Provider Search MCP supporting Google, Tavily, DuckDuckGo, and Brave providers.",
+  "description": "MCP server and CLI for web search and scraping across multiple providers.",
   "private": false,
   "keywords": [
     "search",
+    "scrape",
     "mcp",
-    "google",
-    "tavily",
-    "duckduckgo",
+    "web search",
     "brave",
-    "multi-provider",
-    "web search"
+    "tavily",
+    "exa",
+    "firecrawl",
+    "duckduckgo",
+    "gemini",
+    "multi-provider"
   ],
   "type": "module",
   "bin": {
@@ -21,25 +24,30 @@
     "build"
   ],
   "scripts": {
-    "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
+    "build": "node -e \"require('fs').rmSync('build',{recursive:true,force:true})\" && tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
     "prepare": "npm run build",
     "watch": "tsc --watch",
     "test": "tsc -p tsconfig.test.json && node --test build-test/tests/*.test.js",
     "test:build": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.16.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@mozilla/readability": "^0.6.0",
-    "axios": "^1.9.0",
-    "cheerio": "^1.1.2",
+    "axios": "^1.23.0",
+    "ipaddr.js": "^2.5.0",
     "linkedom": "^0.18.15",
     "turndown": "^7.2.5"
   },
   "devDependencies": {
     "@types/axios": "^0.9.36",
-    "@types/cheerio": "^0.22.35",
     "@types/node": "^20.11.24",
     "@types/turndown": "^5.0.6",
     "typescript": "^5.3.3"
+  },
+  "overrides": {
+    "htmlparser2": "^12.0.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

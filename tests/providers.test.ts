@@ -1,3 +1,4 @@
+import { parseDuckDuckGo } from '../src/providers/duckduckgo.js';
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
@@ -193,4 +194,14 @@ test('gemini grounding search parses chunks and supports', async () => {
   } finally {
     axiosMod.post = origPost;
   }
+});
+
+test('duckduckgo parser extracts results, unwraps redirects, skips ads', () => {
+  const block = (href: string, title: string) =>
+    `<div class="result"><h2 class="result__title"><a href="${href}">${title}</a></h2><a class="result__snippet">A <b>snippet</b></a></div>`;
+  const html = `<html><body>${block('https://duckduckgo.com/y.js?ad=1', 'Ad')}${block('//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa&amp;rut=x', 'One')}${block('https://example.org', 'Two')}${block('https://example.net', 'Three')}</body></html>`;
+  assert.deepEqual(parseDuckDuckGo(html, 2), [
+    { title: 'One', link: 'https://example.com/a', snippet: 'A snippet' },
+    { title: 'Two', link: 'https://example.org', snippet: 'A snippet' },
+  ]);
 });

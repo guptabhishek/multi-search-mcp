@@ -32,9 +32,7 @@ export async function searchTavily(query: string, apiKey: string, numResults: nu
 
     // Check if response data or results array is valid
     if (!response.data || !Array.isArray(response.data.results)) {
-         console.error('Tavily API returned unexpected response format:', response.data);
-         const errorDetails = response.data ? JSON.stringify(response.data).substring(0, 200) + '...' : 'No response data';
-         throw new Error(`Tavily API returned unexpected response format: ${errorDetails}`);
+         throw new Error('Tavily API returned unexpected response format');
     }
 
     // Map the raw Tavily results to the simplified structure
