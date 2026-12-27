@@ -12,8 +12,8 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "types": ["node"],
-    "noEmitOnError": false
+    "noEmitOnError": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "build"]
+  "exclude": ["node_modules", "build", "build-test", "tests"]
 }

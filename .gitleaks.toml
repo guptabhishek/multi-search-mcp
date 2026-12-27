@@ -1,0 +1,13 @@
+# Default gitleaks secret rules, plus checks for personal information.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "local-home-path"
+description = "Home directory path that exposes a local username"
+regex = '''/(?:Users|home)/[A-Za-z][A-Za-z0-9._-]+/'''
+
+[[rules]]
+id = "personal-email"
+description = "Personal email address"
+regex = '''[A-Za-z0-9._%+-]+@(?:gmail|yahoo|outlook|hotmail|icloud|proton|protonmail)\.(?:com|me)'''

@@ -1,12 +1,3 @@
-// Assuming the raw results have a string property for the snippet/content
-interface RawGoogleResult {
-  title: string;
-  link: string;
-  snippet: string; // Assuming Google API provides a string snippet
-  // ... other properties
-}
-
-
 interface RawTavilyResult {
   title: string;
   link: string; // Tavily uses 'url' in the response, but the provider maps it to 'link'
@@ -19,20 +10,6 @@ export interface StandardizedSearchResult {
   link: string;
   snippet: string; // Represents the description/content snippet
   provider: string;
-}
-
-export function standardizeGoogleResults(rawResults: RawGoogleResult[], providerName: string): StandardizedSearchResult[] {
-  // Filter out results missing essential fields like snippet, title, or link
-  const filteredResults = rawResults.filter(item =>
-      item.title && item.link && typeof item.snippet === 'string' && item.snippet.length > 0
-  );
-
-  return filteredResults.map((item: RawGoogleResult) => ({
-    title: item.title,
-    link: item.link,
-    snippet: item.snippet,
-    provider: providerName,
-  }));
 }
 
 

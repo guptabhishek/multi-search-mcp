@@ -9,42 +9,68 @@ startCommand:
       command: 'node',
       args: ['build/index.js'],
       env: {
-        TAVILY_API_KEY: config.tavilyApiKey || '',
-        GOOGLE_API_KEY: config.googleApiKey || '',
-        GOOGLE_CX: config.googleCx || '',
-        BRAVE_API_KEY: config.braveApiKey || '',
+        TAVILY_API_KEY: config.tavilyApiKey || undefined,
+        BRAVE_API_KEY: config.braveApiKey || undefined,
+        EXA_API_KEY: config.exaApiKey || undefined,
+        FIRECRAWL_API_KEY: config.firecrawlApiKey || undefined,
+        LINKUP_API_KEY: config.linkupApiKey || undefined,
+        JINA_API_KEY: config.jinaApiKey || undefined,
+        GEMINI_API_KEY: config.geminiApiKey || undefined,
+        CLOUDFLARE_ACCOUNT_ID: config.cloudflareAccountId || undefined,
+        CLOUDFLARE_API_TOKEN: config.cloudflareApiToken || undefined,
         SEARCH_PROVIDERS: config.searchProviders || undefined,
         SEARCH_STRATEGY: config.searchStrategy || undefined,
+        SCRAPE_STRATEGY: config.scrapeStrategy || undefined,
+        CRAWLING_ENABLED: config.crawlingEnabled || undefined,
+        PROVIDER_WEIGHTS: config.providerWeights || undefined,
       }
     })
   configSchema:
-    # JSON Schema defining the configuration options for the MCP.
     type: object
     required: []
     properties:
       tavilyApiKey:
         type: string
-        description: Tavily API key
-      googleApiKey:
-        type: string
-        description: Google API key
-      googleCx:
-        type: string
-        description: Google Custom Search Engine ID
+        description: Sets TAVILY_API_KEY
       braveApiKey:
         type: string
-        description: Brave Search API key
+        description: Sets BRAVE_API_KEY
+      exaApiKey:
+        type: string
+        description: Sets EXA_API_KEY
+      firecrawlApiKey:
+        type: string
+        description: Sets FIRECRAWL_API_KEY
+      linkupApiKey:
+        type: string
+        description: Sets LINKUP_API_KEY
+      jinaApiKey:
+        type: string
+        description: Sets JINA_API_KEY
+      geminiApiKey:
+        type: string
+        description: Sets GEMINI_API_KEY
+      cloudflareAccountId:
+        type: string
+        description: Sets CLOUDFLARE_ACCOUNT_ID
+      cloudflareApiToken:
+        type: string
+        description: Sets CLOUDFLARE_API_TOKEN
       searchProviders:
         type: string
-        description: Comma-separated list of providers (tavily,google,duckduckgo,brave)
+        description: Sets SEARCH_PROVIDERS
       searchStrategy:
         type: string
-        default: random
-        description: "Search strategy: priority or random"
+        description: Sets SEARCH_STRATEGY
+      scrapeStrategy:
+        type: string
+        description: Sets SCRAPE_STRATEGY
+      crawlingEnabled:
+        type: string
+        description: Sets CRAWLING_ENABLED
+      providerWeights:
+        type: string
+        description: Sets PROVIDER_WEIGHTS
   exampleConfig:
-    tavilyApiKey: YOUR_TAVILY_API_KEY
-    googleApiKey: YOUR_GOOGLE_API_KEY
-    googleCx: YOUR_GOOGLE_CX_ID
     braveApiKey: YOUR_BRAVE_API_KEY
-    searchProviders: tavily,google,duckduckgo,brave
-    searchStrategy: priority
+    tavilyApiKey: YOUR_TAVILY_API_KEY
