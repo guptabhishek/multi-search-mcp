@@ -129,7 +129,7 @@ Comma-separated `name:weight` overrides, e.g. `PROVIDER_WEIGHTS=firecrawl:1000,t
 | Provider | Capability | Default Weight | Free Quota | Env Vars | Signup / Notes |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `local_http` | `scrape` (static) | `1000` | Unlimited | — | Always on; HTTP + Readability + Turndown |
-| `duckduckgo` | `search` | `1000` | Unlimited | — | Always on; no key (may rate-limit HTML requests) |
+| `duckduckgo` | `search` | `0` (off) | No key | — | Often blocked by a bot challenge; enable with `PROVIDER_WEIGHTS=duckduckgo:1000` |
 | `jina` | `scrape` (JS) | `1000` | 20 RPM keyless | `JINA_API_KEY` *(optional)* | https://jina.ai/reader (key raises limit to 500 RPM + 10M bonus tokens) |
 | `linkup` | `search` | `4000` | ~$20/mo (~4,000 queries) | `LINKUP_API_KEY` | https://app.linkup.so (no card) |
 | `firecrawl` | `scrape` (JS) | `1000` | 1,000 credits/mo | `FIRECRAWL_API_KEY` | https://www.firecrawl.dev (v2 `/scrape`, no card) |

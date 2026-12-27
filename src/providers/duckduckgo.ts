@@ -50,7 +50,7 @@ import type { Provider } from '../types.js';
 export const duckduckgoProvider: Provider = {
   name: 'duckduckgo',
   capabilities: ['search'],
-  defaultWeight: 1000,
+  defaultWeight: 0, // off: DuckDuckGo blocks automated requests; enable with PROVIDER_WEIGHTS=duckduckgo:1000
   isConfigured: () => true,
   async search(input) {
     const raw = await searchDuckDuckGo(input.query, input.numResults);

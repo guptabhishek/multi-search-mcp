@@ -22,7 +22,7 @@ export const DEFAULT_PROVIDER_WEIGHTS: Record<string, number> = {
   cloudflare: 500,
   linkup: 4000,
   brave: 1000,
-  duckduckgo: 1000,
+  duckduckgo: 0,
   gemini: 1000,
 };
 
