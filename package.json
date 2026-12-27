@@ -31,20 +31,20 @@
     "test:build": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.3",
-    "@mozilla/readability": "^0.6.0",
-    "axios": "^1.23.0",
-    "ipaddr.js": "^2.5.0",
-    "linkedom": "^0.18.15",
-    "turndown": "^7.2.5"
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@mozilla/readability": "0.6.0",
+    "axios": "1.23.0",
+    "ipaddr.js": "2.5.0",
+    "linkedom": "0.18.15",
+    "turndown": "7.2.5"
   },
   "devDependencies": {
-    "@types/node": "^20.11.24",
-    "@types/turndown": "^5.0.6",
-    "typescript": "^5.3.3"
+    "@types/node": "20.17.57",
+    "@types/turndown": "5.0.6",
+    "typescript": "5.8.3"
   },
   "overrides": {
-    "htmlparser2": "^12.0.0"
+    "htmlparser2": "12.0.0"
   },
   "engines": {
     "node": ">=22.12.0"
